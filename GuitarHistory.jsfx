@@ -1,0 +1,36 @@
+desc:Codex Guitar History
+options:gmem=CodexGuitarHistoryV1
+in_pin:left
+in_pin:right
+out_pin:left
+out_pin:right
+
+@init
+ext_noinit = 1;
+ext_tail_size = -1;
+function pcm16(x) ( min(32767,max(-32768,floor(x*32768+0.5))) & 65535; );
+// One live writer per REAPER process. The lease also permits switching projects.
+my_id = (gmem[5] += 1);
+
+@block
+now = time_precise();
+active = gmem[6] == my_id || now-gmem[7] > 0.5 || gmem[6] == 0;
+active ? (
+  gmem[6] != my_id || gmem[1] != srate ? (
+    count = 0;
+    capacity = min(8388544,ceil(srate*75));
+    gmem[0] += 1;
+    gmem[1] = srate;
+    gmem[2] = capacity;
+    gmem[3] = 0;
+  );
+  gmem[6] = my_id;
+  gmem[7] = now;
+);
+
+@sample
+active ? (
+  gmem[64 + count % capacity] = pcm16(spl0) + 65536*pcm16(spl1);
+  count += 1;
+  gmem[3] = count;
+);

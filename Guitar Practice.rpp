@@ -1,0 +1,15 @@
+<REAPER_PROJECT 0.1 "7.79/win64" 0
+  TEMPO 120 4 4
+  <TRACK
+    NAME "Guitar - live input"
+    REC 1 1024 1 2 2 0 0 0
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      BYPASS 0 0 0
+      <JS CodexGuitarBridge/GuitarHistory.jsfx ""
+      >
+      WAK 0 0
+    >
+  >
+>

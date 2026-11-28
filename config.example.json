@@ -1,0 +1,6 @@
+{
+  "default_seconds": 30,
+  "reaper_exe": "",
+  "clips_dir": "",
+  "return_audio": false
+}
