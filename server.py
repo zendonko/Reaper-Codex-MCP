@@ -23,6 +23,7 @@ TOOL = {
         "type": "object",
         "properties": {
             "seconds": {"type": "integer", "minimum": 1, "maximum": 70},
+            "analyze_phrase": {"type": "boolean", "description": "For tune guessing, estimate attack times and simultaneous candidate pitches (requires NumPy)."},
             "include_audio": {"type": "boolean", "description": "Also transfer the WAV as MCP audio content. Limited to 10 seconds."},
         },
         "additionalProperties": False,
@@ -46,7 +47,8 @@ def capture(args):
     settings = configuration()
     seconds = args.get("seconds", settings["default_seconds"])
     include = args.get("include_audio", settings["return_audio"])
-    if set(args) - {"seconds", "include_audio"} or type(seconds) is not int or not 1 <= seconds <= 70 or type(include) is not bool:
+    analyze_phrase = args.get("analyze_phrase", False)
+    if set(args) - {"seconds", "include_audio", "analyze_phrase"} or type(analyze_phrase) is not bool or type(seconds) is not int or not 1 <= seconds <= 70 or type(include) is not bool:
         raise ValueError("Expected seconds 1..70 and boolean include_audio.")
     if include and seconds > 10:
         raise ValueError("Inline audio supports up to 10 seconds. Use include_audio=false for longer clips.")
@@ -84,6 +86,9 @@ def capture(args):
     peak = max(abs(max(samples)), abs(min(samples))) / 32768
     metadata = {"path": str(output), "duration_seconds": round(frames/rate, 3), "sample_rate": rate,
                 "channels": 2, "peak_dbfs": round(20*math.log10(peak), 1) if peak else None}
+    if analyze_phrase:
+        from phrases import analyze
+        metadata["attacks"] = analyze(output)
     result = [{"type": "text", "text": json.dumps(metadata, ensure_ascii=False)}]
     if include:
         result.append({"type": "audio", "mimeType": "audio/wav",
@@ -100,7 +105,7 @@ def dispatch(msg):
     method, params = msg.get("method"), msg.get("params", {})
     if method == "initialize":
         result = {"protocolVersion": PROTOCOL, "capabilities": {"tools": {}},
-                  "serverInfo": {"name": "reaper-codex-mcp", "version": "1.0.0"}}
+                  "serverInfo": {"name": "reaper-codex-mcp", "version": "1.1.0"}}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
